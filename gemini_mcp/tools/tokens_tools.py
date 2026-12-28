@@ -29,7 +29,7 @@ def register_tokens_tools(mcp: FastMCP) -> None:
     )
     def count_tokens(
         model: str = Field(
-            description="The model ID, for example `gemini-2.5-flash`. Forms the resource name `models/{model}`.",
+            description="The model ID, for example `gemini-3.8-flash`. Forms the resource name `models/{model}`.",
         ),
         contents: list[dict[str, Any]] = Field(
             description=(

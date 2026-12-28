@@ -1,5 +1,7 @@
 """Shared error helpers for all tool modules."""
 
+import math
+
 import pydantic
 import requests
 from fastmcp_credentials import CredentialError
@@ -46,6 +48,21 @@ def _handle_request_exc(result_class, tlog, exc):
         error=ToolError(code="SERVER_ERROR", message="Unexpected server error"))
 
 
+def _retry_delay_seconds(details) -> int | None:
+    """Read google.rpc.RetryInfo.retryDelay (e.g. "37s" or "2.5s") from a Google error's details."""
+    if not isinstance(details, list):
+        return None
+    for d in details:
+        if isinstance(d, dict) and str(d.get("@type", "")).endswith("google.rpc.RetryInfo"):
+            delay = d.get("retryDelay")
+            if isinstance(delay, str) and delay.endswith("s"):
+                try:
+                    return math.ceil(float(delay[:-1]))
+                except ValueError:
+                    return None
+    return None
+
+
 def _upstream_err(result_class, tlog, status, data, retry_after=None):
     retriable = status in (429, 500, 502, 503)
     tlog.failure("UPSTREAM_ERROR", f"HTTP {status}")
@@ -56,6 +73,8 @@ def _upstream_err(result_class, tlog, status, data, retry_after=None):
     # Google error envelope: {"error": {"code", "message", "status", "details"}}
     if isinstance(err, dict):
         details = {k: err[k] for k in ("status", "details") if k in err} or None
+        if retry_after is None:  # Gemini sends the wait in RetryInfo, not a Retry-After header
+            retry_after = _retry_delay_seconds(err.get("details"))
         err = err.get("message")
     msg = err or data.get("message") or f"HTTP {status}"
     return result_class(

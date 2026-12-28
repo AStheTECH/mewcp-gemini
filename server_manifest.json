@@ -4,7 +4,7 @@
     "name": "mewcp-gemini",
     "package": "gemini_mcp",
     "auth": "static",
-    "version": "v2.0.0",
+    "version": "v2.1.0",
     "api_base": "https://generativelanguage.googleapis.com"
   },
   "tools": {
@@ -191,37 +191,35 @@
           "create_interaction": {
             "doc_file": "interactions/create_interaction.md",
             "endpoint": "POST /v1/interactions",
-            "description": "Sends text or multimodal input to a Gemini model or agent and returns the generated interaction, including its output and id.",
+            "description": "Sends text or multimodal input to a Gemini model and returns the generated interaction, including its output and id; with `background` it returns the id at once and the result is read with get_interaction.",
             "tier": "CREATE",
             "params": [
               {
                 "name": "model",
                 "type": "str",
                 "required": true,
-                "description": "Body. The name of the `Model` used for generating the interaction (API requires it when `agent` is not sent; this tool does not expose `agent`).",
+                "description": "Body. The name of the `Model` used for generating the interaction (API requires it when `agent` is not sent; this tool does not expose `agent`). Limited to models a new API key can call: gemini-2.5-flash, gemini-2.5-pro, gemini-2.5-flash-lite and gemini-4-argon return 404 \"no longer available to new users\". gemini-3.7-flash and gemini-3.5-flash are deprecated and routed to gemini-3.8-flash and gemini-3.6-flash.",
                 "enum": [
-                  "gemma-4-26b-a4b-it",
-                  "gemma-4-31b-it",
-                  "gemini-2.5-flash",
-                  "gemini-2.5-pro",
-                  "gemini-2.5-flash-lite",
+                  "gemini-3.8-flash",
+                  "gemini-3.6-flash",
                   "gemini-3.5-flash-lite",
                   "gemini-3.1-flash-lite",
-                  "gemini-3.5-flash",
-                  "gemini-3.6-flash",
-                  "gemini-3.7-flash",
-                  "gemini-3.8-flash",
-                  "gemini-4-argon",
+                  "gemini-3.1-pro-preview",
+                  "gemini-helium",
                   "gemini-4-carbon",
+                  "gemini-4-neon",
                   "gemini-4-hydrogen",
-                  "gemini-4-neon"
+                  "gemma-4-31b-it",
+                  "gemma-4-26b-a4b-it",
+                  "gemini-3.7-flash",
+                  "gemini-3.5-flash"
                 ]
               },
               {
                 "name": "input",
                 "type": "str | list[dict]",
                 "required": true,
-                "description": "Body. The inputs for the interaction: a plain string, or content blocks such as `{\"type\": \"text\", \"text\": \"...\"}` or `{\"type\": \"image\", \"uri\": \"<public https url>\", \"mime_type\": \"image/png\"}` (video, audio and document blocks take the same `uri` + `mime_type` shape). On `v1` content blocks must be sent inside a `user_input` step: `[{\"type\": \"user_input\", \"content\": [...]}]`; a bare content array is rejected. Files go in as public HTTPS or pre-signed links, up to 15 MB per file."
+                "description": "Body. The inputs for the interaction: a plain string, or content blocks such as `{\"type\": \"text\", \"text\": \"...\"}` or `{\"type\": \"image\", \"uri\": \"<public https url>\", \"mime_type\": \"image/png\"}` (video, audio and document blocks take the same `uri` + `mime_type` shape). On `v1` content blocks must be sent inside a `user_input` step: `[{\"type\": \"user_input\", \"content\": [...]}]`; a bare content array is rejected. Files go in as public HTTPS or pre-signed links, up to 15 MB per file. Video and audio clipping and video frame rate go in a `processing` object on the block: `{\"type\": \"static\", \"start_offset\": \"10s\", \"end_offset\": \"60s\", \"fps\": 1}`; the tool moves a generateContent-style `video_metadata` object or top-level offsets there."
               },
               {
                 "name": "system_instruction",
@@ -239,7 +237,7 @@
                 "name": "thinking_level",
                 "type": "str",
                 "required": false,
-                "description": "Body, sent as `generation_config.thinking_level`. The level of thought tokens that the model should generate.",
+                "description": "Body, sent as `generation_config.thinking_level`. The level of thought tokens that the model should generate. Per model: `minimal` is not supported on gemini-3.8-flash, gemini-3.1-pro-preview or Gemini 4 models; `xhigh` only on gemini-helium, gemini-4-neon and gemini-4-hydrogen. The tool checks this before the call.",
                 "enum": [
                   "minimal",
                   "low",
@@ -266,6 +264,13 @@
                 "type": "bool",
                 "required": false,
                 "description": "Adds `{\"type\": \"code_execution\"}` to `tools` (Python code execution in Google's sandbox).",
+                "default": false
+              },
+              {
+                "name": "background",
+                "type": "bool",
+                "required": false,
+                "description": "Body. Sends `background: true` (v1beta; needs the default `store: true`): the call returns at once with `id` and status `in_progress`, polled with get_interaction. For answers that may take longer than 25 s.",
                 "default": false
               }
             ],
@@ -913,7 +918,7 @@
                 "name": "model",
                 "type": "string",
                 "required": true,
-                "description": "The model ID, for example gemini-2.5-flash. Forms the resource name models/{model}. This name should match a model name returned by the ListModels method."
+                "description": "The model ID, for example gemini-3.8-flash. Forms the resource name models/{model}. This name should match a model name returned by the ListModels method."
               }
             ],
             "response_fields": [
@@ -992,7 +997,7 @@
                 "name": "model",
                 "type": "str",
                 "required": true,
-                "description": "Path. The model ID, for example `gemini-2.5-flash`. Forms the resource name `models/{model}`."
+                "description": "Path. The model ID, for example `gemini-3.8-flash`. Forms the resource name `models/{model}`."
               },
               {
                 "name": "contents",
