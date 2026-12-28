@@ -68,7 +68,7 @@ def register_models_tools(mcp: FastMCP) -> None:
         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     )
     def get_model(
-        model: str = Field(description="Model ID, e.g. `gemini-2.5-flash`, as returned in list_models `name`. The `models/` prefix is optional."),
+        model: str = Field(description="Model ID, e.g. `gemini-3.8-flash`, as returned in list_models `name`. The `models/` prefix is optional."),
     ) -> ModelResult:
         tlog = ToolLogger(logger, "get_model")
 
